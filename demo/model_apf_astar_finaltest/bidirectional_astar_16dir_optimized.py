@@ -291,7 +291,7 @@ def reduce_points_by_obstacle(path, obstacles,
     if len(path) <= 2:
         return path
 
-    print(f"原始路径点数: {len(path)}")
+    print(f"Original path points: {len(path)}")
     max_turn_angle_rad = np.deg2rad(max_turn_angle_deg)
     new_path = [path[0]]  # 起点
     idx = 0
@@ -321,7 +321,7 @@ def reduce_points_by_obstacle(path, obstacles,
         if len(new_path) == 1:
             best_candidate = reachable_points[-1]  # 直接选最远
             if verbose:
-                print(f"✓ 点{idx}: 起点后第一段，直接选最远点{best_candidate}")
+                print(f"✓ Point {idx}: first segment after the start, choose the farthest point {best_candidate}")
 
         # 情况2: 后续路径，需要检查转向角
         else:
@@ -351,24 +351,24 @@ def reduce_points_by_obstacle(path, obstacles,
                     best_candidate = j
                     selected_angle = turn_angle_deg
                     if verbose:
-                        print(f"✓ 点{idx}: 可达[{reachable_points[0]}, {reachable_points[-1]}], "
-                              f"选择{best_candidate}, "
-                              f"转向角{turn_angle_deg:.1f}°, "
-                              f"跳过{best_candidate - idx - 1}个点")
+                        print(f"✓ Point {idx}: reachable [{reachable_points[0]}, {reachable_points[-1]}], "
+                              f"choose {best_candidate}, "
+                              f"turn angle {turn_angle_deg:.1f}°, "
+                              f"skip {best_candidate - idx - 1} points")
                     break
 
             # 如果所有点都不满足角度，选最远的点
             if best_candidate is None:
                 best_candidate = reachable_points[-1]
                 if verbose:
-                    print(f"⚠️ 点{idx}: 范围[{reachable_points[0]}, {reachable_points[-1]}]内"
-                          f"无满足转向角≤{max_turn_angle_deg}°的点，"
-                          f"选择最远点{best_candidate}（保证简化）")
+                    print(f"⚠️ Point {idx}: within range [{reachable_points[0]}, {reachable_points[-1]}], "
+                          f"no point satisfies turn angle ≤ {max_turn_angle_deg}°, "
+                          f"choose the farthest point {best_candidate} (kept for simplification)")
 
         # 添加选中的点
         new_path.append(path[best_candidate])
         idx = best_candidate
-    print(f"优化后路径点数: {len(new_path)}")
+    print(f"Optimized path points: {len(new_path)}")
     return new_path
 
 
@@ -398,7 +398,7 @@ def visualize_astar(m, n, P0, Pg, Pobs, path):
         path_array = np.array(path)
         plt.plot(path_array[:, 0] + 0.5, path_array[:, 1] + 0.5, 'r-', lw=1.5)
     else:
-        print("未找到路径")
+        print("No path found")
     plt.show()
 
 
@@ -412,7 +412,7 @@ def run_astar(m, n, P0, Pg, Pobs, influence_distance=1):
     Pobs = np.array(Pobs)
     path = a_star(P0[:2], Pg[:2], (m, n), Pobs[:, :2], distance_field, influence_distance)
     if path is None:
-        print("未找到路径")
+        print("No path found")
         return None, 0
 
     turning_points = find_turning_points(path)
@@ -470,7 +470,7 @@ if __name__ == "__main__":
     # visualize_astar(m, n, P0, Pg, Pobs, bezier_path)
 
     if turning_points is not None:
-        print(f"返回的路径点（包括起始和拐点）：\n{turning_points}")
-        print(f"路径总长度：{path_length:.2f}")
+        print(f"Returned path points (including start and turning points):\n{turning_points}")
+        print(f"Total path length: {path_length:.2f}")
     else:
-        print("未找到路径")
+        print("No path found")

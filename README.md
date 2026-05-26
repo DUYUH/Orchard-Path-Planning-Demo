@@ -40,7 +40,7 @@ Recommended Python version: `3.10`
 - Default sample: `data/data_zijian/guoyuan_01.npy`
 - Default checkpoint: `demo/model_apf_astar_finaltest/model/finetune_best_reward_model.pth`
 
-The folder `data/八类地图模板_固定起始点/` contains the recovered experimental samples used in the paper’s representative demo cases.
+The folder `data/eight_map_templates_fixed_start/` contains the recovered experimental samples used in the paper’s representative demo cases.
 
 ## Run
 
@@ -54,7 +54,7 @@ Run a specific experimental sample:
 
 ```bash
 python demo/model_apf_astar_finaltest/prediction_dange.py \
-  --data-file data/八类地图模板_固定起始点/20251113_42.npy \
+  --data-file data/eight_map_templates_fixed_start/20251113_42.npy \
   --model-file demo/model_apf_astar_finaltest/model/finetune_best_reward_model.pth
 ```
 
@@ -90,21 +90,21 @@ Each `.npy` sample should be a dictionary containing at least:
 The current repository includes:
 
 - `data/data_zijian/guoyuan_01.npy`
-- `data/八类地图模板_固定起始点/20251113_42.npy`
-- `data/八类地图模板_固定起始点/20251113_429.npy`
-- `data/八类地图模板_固定起始点/20251113_447.npy`
-- `data/八类地图模板_固定起始点/20251113_475.npy`
-- `data/八类地图模板_固定起始点/20251113_476.npy`
-- `data/八类地图模板_固定起始点/20251113_489.npy`
-- `data/八类地图模板_固定起始点/20251113_518.npy`
-- `data/八类地图模板_固定起始点/20251113_540.npy`
+- `data/eight_map_templates_fixed_start/20251113_42.npy`
+- `data/eight_map_templates_fixed_start/20251113_429.npy`
+- `data/eight_map_templates_fixed_start/20251113_447.npy`
+- `data/eight_map_templates_fixed_start/20251113_475.npy`
+- `data/eight_map_templates_fixed_start/20251113_476.npy`
+- `data/eight_map_templates_fixed_start/20251113_489.npy`
+- `data/eight_map_templates_fixed_start/20251113_518.npy`
+- `data/eight_map_templates_fixed_start/20251113_540.npy`
 
 ## Repository Layout
 
 - `demo/model_apf_astar_finaltest/prediction_dange.py`: main demo entry
 - `demo/model_apf_astar_finaltest/prediction.py`: model loading and APF parameter prediction
 - `demo/model_apf_astar_finaltest/utils.py`: APF path generation and visualization helpers
-- `demo/model_apf_astar_finaltest/Astar_8_16_双向_角度优化.py`: bidirectional A*
+- `demo/model_apf_astar_finaltest/bidirectional_astar_16dir_optimized.py`: bidirectional A*
 - `demo/model_apf_astar_finaltest/APF_5_3_youhua_min_length.py`: APF solver
 - `demo/model_apf_astar_finaltest/train_net.py`: network definition
 - `demo/model_apf_astar_finaltest/train_load_data.py`: sample loading

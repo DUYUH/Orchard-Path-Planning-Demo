@@ -37,7 +37,7 @@ def get_model(model_file: str, device: torch.device):
 
     model_path = Path(model_file)
     if not model_path.exists():
-        raise FileNotFoundError(f"模型文件不存在: {model_path}")
+        raise FileNotFoundError(f"Model file not found: {model_path}")
 
     # 用绝对路径 + 设备作为key，防止相对路径不一致
     key = (str(model_path.resolve()), str(device))
@@ -45,7 +45,7 @@ def get_model(model_file: str, device: torch.device):
     if key in _MODEL_CACHE:
         return _MODEL_CACHE[key]
 
-    print(f"首次加载模型文件: {model_path}")
+    print(f"Loading model file for the first time: {model_path}")
     num_params = 8
     model = PathPlanningNet(num_params=num_params, d_model=64, num_transformer_layers=1).to(device)
 
@@ -55,7 +55,7 @@ def get_model(model_file: str, device: torch.device):
     model.eval()
 
     _MODEL_CACHE[key] = model
-    print("模型加载完成并缓存")
+    print("Model loaded and cached")
     return model
 
 
@@ -64,12 +64,12 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
     根据地图、A*路径和方向向量预测 APF 参数与方向向量。
     """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"使用设备: {device}")
+    print(f"Device: {device}")
 
     seq_length = len(interpolated_path_As) - 1
     if seq_length < 1:
-        raise ValueError("interpolated_path_As 至少需要两个点")
-    print(f"路径关键点数量: {len(interpolated_path_As)}, 路径段数量: {seq_length}")
+        raise ValueError("interpolated_path_As requires at least two points")
+    print(f"Path keypoints: {len(interpolated_path_As)}, segments: {seq_length}")
 
     # 计算障碍物距离特征
     Pobs = np.argwhere(map_2d == 1).tolist()
@@ -77,7 +77,7 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
 
     # 获取参数范围
     param_ranges = get_potential_field_param_ranges()
-    print("参数范围:")
+    print("Parameter ranges:")
     for name, (min_val, max_val) in param_ranges.items():
         print(f"  {name}: [{min_val:.2f}, {max_val:.2f}]")
 
@@ -85,7 +85,7 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
     try:
         model = get_model(model_file, device)
     except Exception as e:
-        print(f"获取模型失败: {e}")
+        print(f"Failed to load model: {e}")
         return None, None
 
     # 预处理输入数据
@@ -93,8 +93,8 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
     points_tensor = preprocess_points(interpolated_path_As).to(device)
     vectors_tensor = preprocess_direction_vectors(raw_direction_vectors).to(device)
     print(
-        f"预处理后形状 - 地图: {map_tensor.shape}, 关键点: {points_tensor.shape}, "
-        f"方向向量: {vectors_tensor.shape}, 障碍物距离: {obstacle_distances.shape}"
+        f"Shapes after preprocessing - map: {map_tensor.shape}, keypoints: {points_tensor.shape}, "
+        f"direction vectors: {vectors_tensor.shape}, obstacle distances: {obstacle_distances.shape}"
     )
 
     # 计算路径段的中点坐标并归一化
@@ -115,9 +115,9 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
     lengths = torch.tensor([len(seg_xy_norm[0])], dtype=torch.long)
 
     print(
-        f"地图张量形状: {map_tensor.shape}, 关键点张量形状: {points_tensor.shape}, "
-        f"方向向量张量形状: {vectors_tensor.shape}, 障碍物距离张量形状: {obstacle_distances.shape}, "
-        f"路径段中点归一化坐标张量形状: {seg_xy_norm.shape}, 有效段数张量形状: {lengths.shape}"
+        f"Map tensor shape: {map_tensor.shape}, keypoint tensor shape: {points_tensor.shape}, "
+        f"direction vector tensor shape: {vectors_tensor.shape}, obstacle distance tensor shape: {obstacle_distances.shape}, "
+        f"normalized segment-midpoint tensor shape: {seg_xy_norm.shape}, valid segment count tensor shape: {lengths.shape}"
     )
 
     # 全部输入数据都 to(device)
@@ -129,7 +129,7 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
     lengths = lengths.to(device)
 
     # 模型预测
-    print("开始预测APF参数和方向向量...")
+    print("Predicting APF parameters and direction vectors...")
     with torch.no_grad():
         model_params_norm, model_dir_vectors = model(
             map_tensor,
@@ -145,7 +145,7 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
 
     model_params_norm = model_params_norm.cpu().numpy()
     model_dir_vectors = model_dir_vectors.cpu().numpy()
-    print(f"预测参数形状: {model_params_norm.shape}, 预测方向向量形状: {model_dir_vectors.shape}")
+    print(f"Predicted parameter shape: {model_params_norm.shape}, predicted direction vector shape: {model_dir_vectors.shape}")
 
     # 反归一化参数
     apf_params_denorm = []
@@ -155,10 +155,10 @@ def predict(map_2d, interpolated_path_As, raw_direction_vectors, model_file):
         apf_params_denorm.append(denorm)
     apf_params_denorm = np.array(apf_params_denorm)
 
-    print("反归一化后的APF参数:")
+    print("Denormalized APF parameters:")
     np.set_printoptions(suppress=True, precision=3)
     print(apf_params_denorm)
-    print("反归一化后的方向向量:")
+    print("Denormalized direction vectors:")
     print(model_dir_vectors)
 
     return apf_params_denorm, model_dir_vectors

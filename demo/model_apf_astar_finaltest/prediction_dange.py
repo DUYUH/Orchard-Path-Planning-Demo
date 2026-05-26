@@ -12,11 +12,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# 设置matplotlib后端
+# Configure matplotlib backend
 matplotlib.use("TkAgg")
 import matplotlib.pyplot as plt
 
-from demo.model_apf_astar_finaltest.Astar_8_16_双向_角度优化 import run_astar
+from demo.model_apf_astar_finaltest.bidirectional_astar_16dir_optimized import run_astar
 from demo.model_apf_astar_finaltest.prediction import predict
 from demo.model_apf_astar_finaltest.train_load_data import load_data
 from demo.model_apf_astar_finaltest.utils import (
@@ -25,27 +25,27 @@ from demo.model_apf_astar_finaltest.utils import (
     visualize_path,
 )
 
-# 设置中文字体
+# Keep a standard font for the public demo release
 plt.rcParams["font.family"] = ["SimHei"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
 def prediction(data_file, model_file, visualize=True, save_fig=None):
-    """运行一次完整的 A* + 模型预测 + APF 路径生成实验。"""
+    """Run one full A* + model prediction + APF path-generation demo."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"使用设备: {device}")
+    print(f"Device: {device}")
 
     data_path = Path(data_file)
     if not data_path.exists():
-        print(f"错误：数据文件不存在 - {data_path.resolve()}")
+        print(f"Error: data file not found - {data_path.resolve()}")
         return None
 
     model_path = Path(model_file)
     if not model_path.exists():
-        print(f"错误：模型文件不存在 - {model_path.resolve()}")
+        print(f"Error: model file not found - {model_path.resolve()}")
         return None
 
-    print(f"加载数据文件: {data_path}")
+    print(f"Loading data file: {data_path}")
     data = load_data(str(data_path), is_pretrain=False)
 
     map_2d = np.asarray(data["map_tensor"])
@@ -56,10 +56,10 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
     moving_obs = data.get("dynamic_obstacles", [])
     param = 1  # 膨胀距离=1
 
-    # 4. 调用A*规划
+    # 4. Run A* planning
     interpolated_path_As, path_length_As = run_astar(m, n, P0, Pg, Pobs, param)
     if interpolated_path_As is None or len(interpolated_path_As) < 2:
-        print("A* 未生成有效初始路径")
+        print("A* did not produce a valid initial path")
         return {
             "success": False,
             "full_path": [],
@@ -70,10 +70,10 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
 
     # 只保留二维坐标
     interpolated_path_As = [path[:2] for path in interpolated_path_As]
-    print(type(interpolated_path_As))
-    print(interpolated_path_As, path_length_As)
+    print(f"Initial path type: {type(interpolated_path_As)}")
+    print(f"Initial path and length: {interpolated_path_As}, {path_length_As}")
 
-    # 5. 获取输入方向向量
+    # 5. Build input direction vectors
     raw_dir_vectors = calculate_direction_vectors(interpolated_path_As)
     print(raw_dir_vectors)
 
@@ -84,16 +84,16 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
         str(model_path),
     )
     if apf_params_denorm is None or model_dir_vectors is None:
-        print("模型预测失败")
+        print("Model prediction failed")
         return None
 
-    # 处理方向向量的批次维度
+    # Adjust the batch dimension of the direction vectors
     model_dir_vectors_squeezed = model_dir_vectors.squeeze(0)
     if len(model_dir_vectors_squeezed) > 0 and len(raw_dir_vectors) > 0:
         model_dir_vectors_squeezed[-1] = raw_dir_vectors[-1]
 
-    # 6. 调用路径生成函数
-    print("\n开始生成路径...")
+    # 6. Generate the final path
+    print("\nGenerating path...")
     path_result = generate_apf_path(
         interpolated_path_As=interpolated_path_As,
         map_2d=map_2d,
@@ -102,13 +102,13 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
         moving_obs=moving_obs,
     )
 
-    # 7. 输出路径统计信息
-    print("\n路径生成完成")
-    print(f"总路径长度: {path_result['total_length']:.2f}")
-    print(f"总路径点数: {len(path_result['full_path'])}")
-    print(f"生成状态: {'成功' if path_result['success'] else '失败'}")
+    # 7. Print path statistics
+    print("\nPath generation complete")
+    print(f"Total path length: {path_result['total_length']:.2f}")
+    print(f"Total path points: {len(path_result['full_path'])}")
+    print(f"Status: {'Success' if path_result['success'] else 'Failure'}")
 
-    # 8. 可视化路径
+    # 8. Visualize the path
     if path_result["full_path"] and (visualize or save_fig):
         map_info = {
             "map_size": (map_2d.shape[0], map_2d.shape[1]),
@@ -127,7 +127,7 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
             show=visualize,
         )
     elif not path_result["full_path"]:
-        print("未生成有效路径，无法可视化")
+        print("No valid path was generated, so nothing can be visualized")
 
     return path_result
 
@@ -135,7 +135,7 @@ def prediction(data_file, model_file, visualize=True, save_fig=None):
 def build_default_paths():
     repo_root = Path(__file__).resolve().parents[2]
     default_data = repo_root / "data" / "data_zijian" / "guoyuan_01.npy"
-    # default_data = repo_root / "data" / "八类地图模板_固定起始点" / "20251113_540.npy"
+    # default_data = repo_root / "data" / "eight_map_templates_fixed_start" / "20251113_540.npy"
     default_model = (
         repo_root
         / "demo"
@@ -182,7 +182,7 @@ def main():
         save_fig=args.save_fig,
     )
     elapsed = time.perf_counter() - start
-    print(f"\n总耗时: {elapsed:.3f}s")
+    print(f"\nTotal time: {elapsed:.3f}s")
 
     if result is None:
         return 1

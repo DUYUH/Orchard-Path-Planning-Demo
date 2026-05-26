@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 from demo.model_apf_astar_finaltest.APF_5_3_youhua_min_length import apf
 from demo.model_apf_astar_finaltest.Generation_Parameters_adjust_06 import APFParametersGenerator
-from demo.model_apf_astar_finaltest.Astar_8_16_双向_角度优化 import run_astar
+from demo.model_apf_astar_finaltest.bidirectional_astar_16dir_optimized import run_astar
 
 # 设置中文字体
 plt.rcParams["font.family"] = ["SimHei"]
@@ -162,7 +162,7 @@ def visualize_path(all_points, map_info, pred_dir_vectors=None, raw_dir_vectors=
     ax.set_ylim(0, m)
     ax.set_aspect('equal')
     plt.grid(True)
-    plt.title("路径规划结果与方向向量可视化")
+    plt.title("Path Planning Result and Direction Vectors")
 
     # 绘制网格线
     for i in range(m + 1):
@@ -170,20 +170,20 @@ def visualize_path(all_points, map_info, pred_dir_vectors=None, raw_dir_vectors=
     for j in range(n + 1):
         ax.plot([j, j], [0, m], 'k', lw=0.5)
 
-    # 绘制障碍物和起点终点
-    ax.add_patch(plt.Rectangle((P0[0] - 0.5, P0[1] - 0.5), 1, 1, color='lime', label='起点'))
-    ax.add_patch(plt.Rectangle((Pg[0] - 0.5, Pg[1] - 0.5), 1, 1, color='red', label='终点'))
+    # Draw obstacles, start, and goal
+    ax.add_patch(plt.Rectangle((P0[0] - 0.5, P0[1] - 0.5), 1, 1, color='lime', label='Start'))
+    ax.add_patch(plt.Rectangle((Pg[0] - 0.5, Pg[1] - 0.5), 1, 1, color='red', label='Goal'))
     for obs in Pobs:
         ax.add_patch(plt.Rectangle((obs[0] - 0.5, obs[1] - 0.5), 1, 1, color='black',
-                                   label='静态障碍物' if obs == Pobs[0] else ""))
+                                   label='Static Obstacles' if obs == Pobs[0] else ""))
     for obs in moving_obs:
         ax.add_patch(plt.Circle((obs[0] - 0.5, obs[1] - 0.5), 0.3, color='gray',
-                                label='动态障碍物' if obs == moving_obs[0] else ""))
+                                label='Dynamic Obstacles' if obs == moving_obs[0] else ""))
 
     # 绘制关键点
     if len(interpolated_path_As) > 0:
         key_x, key_y = zip(*[p[:2] for p in interpolated_path_As])
-        ax.scatter(key_x, key_y, c='purple', s=50, marker='X', label='路径关键点')
+        ax.scatter(key_x, key_y, c='purple', s=50, marker='X', label='Path Keypoints')
 
     # 绘制方向向量
     if pred_dir_vectors is not None and len(interpolated_path_As) > 0:
@@ -192,7 +192,7 @@ def visualize_path(all_points, map_info, pred_dir_vectors=None, raw_dir_vectors=
                 break
             x, y = interpolated_path_As[i][:2]
             dx, dy = pred_dir_vectors[i] * 2
-            ax.arrow(x, y, dx, dy, color='blue', width=0.05, label='模型预测方向' if i == 0 else "")
+            ax.arrow(x, y, dx, dy, color='blue', width=0.05, label='Predicted Direction' if i == 0 else "")
 
     if raw_dir_vectors is not None and len(interpolated_path_As) > 0:
         for i in range(len(raw_dir_vectors)):
@@ -200,10 +200,10 @@ def visualize_path(all_points, map_info, pred_dir_vectors=None, raw_dir_vectors=
                 break
             x, y = interpolated_path_As[i][:2]
             dx, dy = raw_dir_vectors[i] * 2
-            ax.arrow(x, y, dx, dy, color='green', width=0.05, label='原始方向' if i == 0 else "")
+            ax.arrow(x, y, dx, dy, color='green', width=0.05, label='Initial Direction' if i == 0 else "")
 
     # 路径动画
-    path_line, = ax.plot([], [], 'b-', lw=1.5, label='生成路径')
+    path_line, = ax.plot([], [], 'b-', lw=1.5, label='Planned Path')
     ax.legend()
 
     def update(frame):
@@ -352,8 +352,8 @@ def generate_apf_path(interpolated_path_As, map_2d, model_dir_vectors, apf_param
         start = interpolated_path_As[i]
         end = interpolated_path_As[i + 1]
         current_params = apf_params_denorm[i]
-        print(f"\n处理路径段 {i + 1}/{seq_length}")
-        print(f"  起点: {start[:2]}, 终点: {end[:2]}")
+        print(f"\nProcessing segment {i + 1}/{seq_length}")
+        print(f"  Start: {start[:2]}, Goal: {end[:2]}")
 
         # 选择目标方向向量（与训练代码一致）
         target_dir_idx = min(i + 1, len(model_dir_vectors) - 1)
@@ -416,18 +416,18 @@ def generate_apf_path(interpolated_path_As, map_2d, model_dir_vectors, apf_param
                         "start_point": start[:2],
                         "end_point": end[:2]
                     }
-                    print(f"  路径段生成成功（尝试 {attempt + 1}/5），长度: {length:.2f}，点数: {len(path)}")
+                    print(f"  Segment generated successfully (attempt {attempt + 1}/5), length: {length:.2f}, points: {len(path)}")
                     break
 
             except Exception as e:
                 # 仅在最后一次尝试失败时打印错误
                 if attempt == 4:
-                    print(f"  路径段 {i} 生成异常: {str(e)}")
+                    print(f"  Segment {i} generation error: {str(e)}")
                 continue
 
         # 处理路段生成失败情况
         if not success:
-            print(f"  路径段 {i + 1} 最终失败，路径生成终止")
+            print(f"  Segment {i + 1} failed, stopping path generation")
             return {
                 "full_path": all_points,
                 "segments": all_segments,
@@ -506,8 +506,8 @@ def ture_generate_apf_path(interpolated_path_As, map_2d, model_dir_vectors, movi
         start = interpolated_path_As[i]
         end = interpolated_path_As[i + 1]
 
-        print(f"\n处理路径段 {i + 1}/{seq_length}")
-        print(f"  起点: {start[:2]}, 终点: {end[:2]}")
+        print(f"\nProcessing segment {i + 1}/{seq_length}")
+        print(f"  Start: {start[:2]}, Goal: {end[:2]}")
 
         # 选择目标方向向量（与训练代码一致）
         target_dir_idx = min(i + 1, len(model_dir_vectors) - 1)
@@ -591,18 +591,18 @@ def ture_generate_apf_path(interpolated_path_As, map_2d, model_dir_vectors, movi
                         "start_point": start[:2],
                         "end_point": end[:2]
                     }
-                    print(f"  路径段生成成功（尝试 {attempt + 1}/5），长度: {length:.2f}，点数: {len(path)}")
+                    print(f"  Segment generated successfully (attempt {attempt + 1}/5), length: {length:.2f}, points: {len(path)}")
                     break
 
             except Exception as e:
                 # 仅在最后一次尝试失败时打印错误
                 if attempt == 4:
-                    print(f"  路径段 {i} 生成异常: {str(e)}")
+                    print(f"  Segment {i} generation error: {str(e)}")
                 continue
 
         # 处理路段生成失败情况
         if not success:
-            print(f"  路径段 {i + 1} 最终失败，路径生成终止")
+            print(f"  Segment {i + 1} failed, stopping path generation")
             return {
                 "full_path": all_points,
                 "segments": all_segments,
