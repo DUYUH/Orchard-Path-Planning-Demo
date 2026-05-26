@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.log
+.idea/
+.vscode/
+.DS_Store
+logs/
+training_results*/
+*.tmp
+*.bak
+*.swp
